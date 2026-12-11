@@ -3,1488 +3,1077 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PMMS QuizGuard — Online Exam Proctoring Wrapper</title>
-  <!-- Tailwind CSS via CDN -->
+  <title>PMMS QuizGuard — Academic Assessment Integrity Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Inter Font -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            navy: {
-              800: '#102a43',
-              900: '#0a192f',
-              950: '#061020',
-            }
-          }
-        }
-      }
-    }
-  </script>
   <style>
-    /* Smooth custom scrollbar */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
     }
-    ::-webkit-scrollbar-track {
-      background: #f1f5f9;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
-    }
-    /* Mirror webcam preview naturally */
-    .webcam-mirror {
+    .mirror-video {
       transform: scaleX(-1);
     }
-    @keyframes pulse-ring {
-      0% { transform: scale(0.85); opacity: 0.9; }
-      70% { transform: scale(1.45); opacity: 0; }
-      100% { transform: scale(1.45); opacity: 0; }
+    @keyframes pulseBorder {
+      0%, 100% { border-color: #ef4444; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+      50% { border-color: #dc2626; box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
     }
-    .rec-dot::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: 9999px;
-      background-color: #ef4444;
-      animation: pulse-ring 1.6s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    .camera-alert {
+      animation: pulseBorder 1.5s infinite;
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col selection:bg-blue-900 selection:text-white">
+<body class="min-h-screen flex flex-col">
 
-  <!-- Toast Notification Container (Replaces native alert()) -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-
-  <!-- ===================================================================== -->
-  <!-- VIEW 1: INSTRUCTOR SETUP & LINK GENERATOR                             -->
-  <!-- ===================================================================== -->
-  <div id="view-instructor" class="hidden flex-1 flex flex-col">
-    <!-- Top Academic Header -->
-    <header class="bg-navy-900 text-white border-b border-slate-800 shadow-md">
-      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400 shrink-0">
-            <!-- Shield Icon -->
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
-            </svg>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h1 class="text-lg sm:text-xl font-bold tracking-tight">PMMS QuizGuard</h1>
-              <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">Instructor Portal</span>
-            </div>
-            <p class="text-xs text-slate-300">Zero-Cost Google Form Proctoring &amp; Domain Enforcement Wrapper</p>
-          </div>
+  <!-- Top Institutional Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center font-extrabold text-lg tracking-tight shadow-sm">
+          QG
         </div>
-        <div class="text-xs text-slate-300 bg-navy-800 px-3 py-1.5 rounded-lg border border-slate-700">
-          Domain Lock: <span class="font-mono font-bold text-amber-400">@pmms.edu.ph</span>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold leading-tight tracking-tight">PMMS QuizGuard</h1>
+          <p class="text-[11px] text-slate-400 leading-none">Academic Assessment Integrity Portal</p>
         </div>
       </div>
-    </header>
-
-    <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 flex-1 space-y-6">
-      <!-- Google Form Settings Tip Callout (Collapsible) -->
-      <div class="bg-amber-50 border border-amber-200 rounded-2xl overflow-hidden shadow-sm">
-        <button type="button" id="toggle-tips-btn" class="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-amber-100/60 transition">
-          <div class="flex items-center gap-3">
-            <span class="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-              </svg>
-            </span>
-            <div>
-              <h2 class="text-sm font-bold text-amber-950">Recommended Google Form Settings (Server-Side Protection)</h2>
-              <p class="text-xs text-amber-800">Click to view mandatory settings inside Google Forms before sharing your link</p>
-            </div>
-          </div>
-          <svg id="tips-chevron" class="w-5 h-5 text-amber-800 transition-transform duration-200 rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-          </svg>
-        </button>
-        <div id="tips-content" class="px-5 pb-4 pt-1 border-t border-amber-200/70 text-xs sm:text-sm text-amber-950 space-y-2">
-          <p>For maximum security alongside PMMS QuizGuard's browser proctoring, open your Google Form <strong>Settings</strong> tab and enable:</p>
-          <ul class="list-disc pl-5 space-y-1.5 text-amber-900">
-            <li><strong>Responses &rarr; Collect email addresses:</strong> Set to <span class="font-semibold">Verified</span> so Google automatically captures their signed-in institutional email.</li>
-            <li><strong>Responses &rarr; Restrict to users in Philippine Merchant Marine School (<code class="bg-amber-100 px-1.5 py-0.5 rounded font-mono text-xs">pmms.edu.ph</code>):</strong> Turn <span class="font-semibold">ON</span> so non-PMMS accounts cannot submit.</li>
-            <li><strong>Responses &rarr; Limit to 1 response:</strong> Turn <span class="font-semibold">ON</span> to enforce single submission on Google's servers even if a student switches devices.</li>
-          </ul>
-        </div>
+      <div id="headerStatusBadge" class="hidden sm:flex items-center gap-2 text-xs bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700 text-slate-300">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>@pmms.edu.ph Verified Session</span>
       </div>
+    </div>
+  </header>
 
-      <!-- Main Builder Card -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Left Column: Configuration Form -->
-        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+  <!-- Main Content Container -->
+  <main class="flex-1 flex flex-col">
+
+    <!-- =========================================================
+         VIEW 1: INSTRUCTOR LINK GENERATOR
+    ========================================================= -->
+    <section id="instructorView" class="hidden max-w-2xl w-full mx-auto px-4 py-8 sm:py-12">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-gradient-to-r from-slate-900 to-blue-950 px-6 py-6 text-white">
+          <span class="inline-block text-[11px] font-semibold uppercase tracking-wider bg-blue-500/20 text-blue-200 border border-blue-400/30 px-2.5 py-0.5 rounded-full mb-2">
+            Faculty Setup
+          </span>
+          <h2 class="text-xl sm:text-2xl font-bold">Generate Proctored Quiz Link</h2>
+          <p class="text-sm text-slate-300 mt-1">
+            Create a compact, tamper-evident student quiz link with live camera snapshots every 10 minutes and 3-strike tab-switch enforcement.
+          </p>
+        </div>
+
+        <form id="setupForm" class="p-6 space-y-5">
           <div>
-            <h2 class="text-lg font-bold text-navy-900">1. Configure Quiz Session</h2>
-            <p class="text-xs text-slate-500 mt-0.5">No database or account required. All settings are encoded directly into your shareable student link.</p>
+            <label for="formUrlInput" class="block text-sm font-semibold text-slate-700 mb-1">
+              Google Form Link or Embed Code <span class="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="formUrlInput"
+              required
+              placeholder="https://docs.google.com/forms/d/e/1FAIpQL.../viewform"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+            />
+            <p class="text-xs text-slate-500 mt-1">
+              Paste your Google Form "Send" link or iframe snippet. Avoid "File upload" questions inside the form so Google allows embedding.
+            </p>
           </div>
 
-          <div class="space-y-4">
-            <!-- Quiz Title -->
-            <div>
-              <label for="setup-title" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-                Quiz / Examination Title <span class="text-red-500">*</span>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="sm:col-span-1">
+              <label for="quizTitleInput" class="block text-sm font-semibold text-slate-700 mb-1">
+                Quiz / Exam Title
               </label>
               <input
                 type="text"
-                id="setup-title"
-                placeholder="e.g., Seamanship 101 — Midterm Examination"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-800 focus:border-navy-800 transition"
+                id="quizTitleInput"
+                value="Midterm Online Assessment"
+                required
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
               />
             </div>
 
-            <!-- Google Form URL -->
             <div>
-              <label for="setup-form-url" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-                Google Form Link or Embed URL <span class="text-red-500">*</span>
+              <label for="durationInput" class="block text-sm font-semibold text-slate-700 mb-1">
+                Time Limit (Minutes)
               </label>
               <input
-                type="url"
-                id="setup-form-url"
-                placeholder="https://docs.google.com/forms/d/e/1FAIpQL.../viewform"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-navy-800 focus:border-navy-800 transition"
+                type="number"
+                id="durationInput"
+                min="1"
+                max="240"
+                value="45"
+                required
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
               />
-              <p id="url-normalize-hint" class="text-[11px] text-slate-500 mt-1.5">
-                Paste either the standard <code class="bg-slate-100 px-1 rounded">/viewform</code> link or the <code class="bg-slate-100 px-1 rounded">&lt;iframe&gt;</code> embed URL — QuizGuard automatically formats it.
-              </p>
             </div>
 
-            <!-- Time Limit & Max Warnings -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label for="setup-mins" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-                  Time Limit (Minutes)
-                </label>
-                <input
-                  type="number"
-                  id="setup-mins"
-                  min="0"
-                  max="300"
-                  value="45"
-                  placeholder="0 for untimed"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-800 focus:border-navy-800 transition"
-                />
-                <p class="text-[11px] text-slate-500 mt-1">Set to <code class="bg-slate-100 px-1 rounded">0</code> for no countdown timer.</p>
-              </div>
-
-              <div>
-                <label for="setup-strikes" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-                  Auto-End Warning Limit
-                </label>
-                <select
-                  id="setup-strikes"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-navy-800 focus:border-navy-800 transition"
-                >
-                  <option value="3" selected>3 Warnings (Auto-ends on 3rd switch)</option>
-                  <option value="2">2 Warnings (Strict — ends on 2nd switch)</option>
-                  <option value="1">1 Warning (Zero tolerance — immediate end)</option>
-                </select>
-                <p class="text-[11px] text-slate-500 mt-1">Default: 3 tab-switch violations auto-end quiz.</p>
-              </div>
+            <div>
+              <label for="maxWarningsInput" class="block text-sm font-semibold text-slate-700 mb-1">
+                Auto-End Strike Limit
+              </label>
+              <input
+                type="number"
+                id="maxWarningsInput"
+                min="1"
+                max="10"
+                value="3"
+                required
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+              />
             </div>
           </div>
 
-          <!-- Active Protections Summary -->
-          <div class="pt-2 border-t border-slate-100">
-            <p class="text-xs font-semibold text-slate-700 mb-2">Built-in Student Enforcements:</p>
-            <div class="grid grid-cols-2 gap-2 text-xs text-slate-600">
-              <div class="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200/70">
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span>Strict <code class="font-mono font-semibold">@pmms.edu.ph</code> Gate</span>
-              </div>
-              <div class="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200/70">
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span>Mandatory Live Webcam</span>
-              </div>
-              <div class="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200/70">
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span>Single-Attempt Browser Lock</span>
-              </div>
-              <div class="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200/70">
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span>Tab &amp; App Switch Monitor</span>
-              </div>
+          <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 text-xs text-blue-900 space-y-1.5">
+            <p class="font-semibold text-blue-950">Recommended Google Form Settings:</p>
+            <ul class="list-disc pl-4 space-y-1 text-blue-800">
+              <li>Turn on <strong>Restrict to users in PMMS</strong> (<code>@pmms.edu.ph</code>) under Settings &rarr; Responses.</li>
+              <li>Turn on <strong>Limit to 1 response</strong> so students cannot submit twice from another device or incognito window.</li>
+            </ul>
+          </div>
+
+          <button
+            type="submit"
+            class="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm shadow-sm transition cursor-pointer"
+          >
+            Generate Compact Student Link
+          </button>
+        </form>
+
+        <!-- Generated Link Output -->
+        <div id="generatedLinkBox" class="hidden border-t border-slate-200 bg-slate-50 p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full">
+              Ready to Share with Students
+            </span>
+            <span id="linkLengthBadge" class="text-xs text-slate-500"></span>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Compact Student Quiz Link</label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                id="studentLinkOutput"
+                readonly
+                class="flex-1 px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-mono text-slate-800 select-all"
+              />
+              <button
+                type="button"
+                id="copyLinkBtn"
+                class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition cursor-pointer whitespace-nowrap"
+              >
+                Copy Link
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-slate-600">
+            <span>Need an even shorter alias?</span>
+            <div class="flex gap-2">
+              <a
+                id="isgdShortcut"
+                href="https://is.gd/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg font-medium text-slate-700 transition"
+              >
+                Shorten via is.gd &nearr;
+              </a>
+              <a
+                id="previewStudentBtn"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="px-3 py-1.5 bg-blue-50 border border-blue-200 hover:bg-blue-100 rounded-lg font-medium text-blue-700 transition"
+              >
+                Test Student View &nearr;
+              </a>
             </div>
           </div>
         </div>
+      </div>
+    </section>
 
-        <!-- Right Column: Generated Link & Preview -->
-        <div class="lg:col-span-5 flex flex-col gap-6">
-          <div class="bg-navy-900 text-white rounded-2xl p-6 shadow-md flex-1 flex flex-col justify-between space-y-5">
-            <div class="space-y-4">
-              <div class="flex items-center justify-between">
-                <h2 class="text-lg font-bold">2. Shareable Student Link</h2>
-                <span id="link-status-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-                  Awaiting Form URL
-                </span>
-              </div>
-              <p class="text-xs text-slate-300 leading-relaxed">
-                Send this link to your class via LMS, Messenger, or email. Students will immediately see the verification gatekeeper—not this setup page.
-              </p>
-
-              <!-- Generated URL Box -->
-              <div class="bg-navy-950 border border-slate-700 rounded-xl p-3">
-                <label for="generated-link-output" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                  Student Exam URL
-                </label>
-                <textarea
-                  id="generated-link-output"
-                  rows="4"
-                  readonly
-                  placeholder="Enter your Quiz Title and Google Form URL on the left to generate your student link..."
-                  class="w-full bg-transparent text-xs font-mono text-amber-300 resize-none focus:outline-none leading-relaxed"
-                ></textarea>
-              </div>
-            </div>
-
-            <div class="space-y-2.5 pt-2">
-              <button
-                type="button"
-                id="copy-link-btn"
-                disabled
-                class="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed text-navy-950 font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75" />
-                </svg>
-                <span>Copy Student Link</span>
-              </button>
-
-              <button
-                type="button"
-                id="preview-student-btn"
-                disabled
-                class="w-full py-2.5 px-4 rounded-xl bg-navy-800 hover:bg-slate-700 disabled:bg-slate-800/50 disabled:text-slate-500 disabled:cursor-not-allowed text-white border border-slate-600 font-semibold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-                <span>Preview Student Gatekeeper</span>
-              </button>
-            </div>
+    <!-- =========================================================
+         VIEW 2: STUDENT GATEKEEPER (EMAIL + CAMERA CHECK)
+    ========================================================= -->
+    <section id="gatekeeperView" class="hidden max-w-xl w-full mx-auto px-4 py-8">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-slate-900 px-6 py-5 text-white">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-blue-300">Proctored Assessment</span>
+            <span id="gateDurationBadge" class="text-xs bg-slate-800 px-2.5 py-0.5 rounded-full text-slate-200 border border-slate-700">
+              45 Mins
+            </span>
           </div>
+          <h2 id="gateQuizTitle" class="text-xl font-bold">Online Assessment</h2>
+        </div>
 
-          <!-- Hosting Note -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 text-xs text-slate-600 space-y-1.5">
-            <div class="font-bold text-slate-800 flex items-center gap-1.5">
-              <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
-              </svg>
-              <span>Zero-Cost Hosting Tip</span>
-            </div>
-            <p class="leading-relaxed">
-              Host this single HTML file for free on <strong>GitHub Pages</strong>, <strong>Netlify Drop</strong>, or <strong>Vercel</strong> so your generated student URL works seamlessly across all student devices.
+        <!-- Already Attempted Lockout Banner -->
+        <div id="alreadyAttemptedBox" class="hidden p-6 space-y-4">
+          <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 space-y-1">
+            <h3 class="font-bold text-sm">Single-Attempt Lock Active</h3>
+            <p class="text-xs leading-relaxed">
+              This browser has already recorded an attempt for this quiz. Multiple submissions are not permitted.
             </p>
           </div>
-        </div>
-      </div>
-    </main>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- VIEW 2: STUDENT GATEKEEPER (PRE-QUIZ VERIFICATION)                    -->
-  <!-- ===================================================================== -->
-  <div id="view-gatekeeper" class="hidden flex-1 flex flex-col">
-    <!-- Top Banner -->
-    <header class="bg-navy-900 text-white border-b border-slate-800">
-      <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400 shrink-0">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
-            </svg>
-          </div>
-          <div>
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-400 block">PMMS QuizGuard Proctored Assessment</span>
-            <h1 id="gate-quiz-title" class="text-base sm:text-lg font-bold text-white leading-tight">Loading Quiz...</h1>
-          </div>
-        </div>
-        <button type="button" id="back-to-setup-btn" class="hidden text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-600 transition cursor-pointer">
-          &larr; Instructor Setup
-        </button>
-      </div>
-    </header>
-
-    <main class="max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 flex-1 flex items-center justify-center">
-      <div class="w-full bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden">
-        <!-- Exam Rules Banner -->
-        <div class="bg-slate-900 text-slate-200 px-6 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2 text-xs sm:text-sm font-medium">
-            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-            <span>Pre-Exam Identity &amp; Camera Verification Required</span>
-          </div>
-          <div class="flex items-center gap-3 text-xs">
-            <span id="gate-time-badge" class="bg-slate-800 px-2.5 py-1 rounded-md border border-slate-700 font-mono">Time: 45 mins</span>
-            <span id="gate-strikes-badge" class="bg-red-950/80 text-red-300 px-2.5 py-1 rounded-md border border-red-800/60 font-mono">Max Warnings: 3</span>
-          </div>
+          <button
+            type="button"
+            id="viewSavedReceiptBtn"
+            class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl transition cursor-pointer"
+          >
+            View Saved Proctoring Receipt
+          </button>
         </div>
 
-        <div class="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-8">
-          <!-- Left: Student Identity Form -->
-          <div class="md:col-span-6 space-y-5">
+        <!-- Gatekeeper Form -->
+        <div id="gateFormContainer" class="p-6 space-y-5">
+          <!-- Rules Summary -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-xs text-slate-700">
+            <p class="font-bold text-slate-900 uppercase tracking-wider text-[11px]">Mandatory Proctoring Rules</p>
+            <ul class="space-y-1.5">
+              <li class="flex items-start gap-2">
+                <span class="text-blue-600 font-bold">1.</span>
+                <span>Only official <strong>@pmms.edu.ph</strong> student email addresses are permitted.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-blue-600 font-bold">2.</span>
+                <span>Your camera must remain active. Automatic timestamped snapshots are captured at <strong>Start</strong>, every <strong>10 minutes</strong>, and at <strong>Completion</strong>.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-blue-600 font-bold">3.</span>
+                <span>Switching tabs, minimizing, or leaving this window triggers a warning. On warning <strong id="ruleStrikeCount">3</strong>, your quiz automatically ends.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-blue-600 font-bold">4.</span>
+                <span>Only <strong>one attempt</strong> is allowed per student.</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Student Name & Email -->
+          <div class="space-y-3">
             <div>
-              <h2 class="text-base font-bold text-navy-900">Step 1: Student Credentials</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Only official <strong class="text-slate-700">@pmms.edu.ph</strong> institutional accounts are permitted.</p>
+              <label for="studentNameInput" class="block text-xs font-semibold text-slate-700 mb-1">
+                Full Name (Last Name, First Name) <span class="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                id="studentNameInput"
+                placeholder="Dela Cruz, Juan"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+              />
             </div>
 
-            <div class="space-y-4">
-              <div>
-                <label for="student-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-                  Full Name (Last Name, First Name) <span class="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  id="student-name"
-                  autocomplete="name"
-                  placeholder="Dela Cruz, Juan M."
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-800 focus:border-navy-800 transition"
-                />
-              </div>
-
-              <div>
-                <label for="student-email" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-                  PMMS Institutional Email <span class="text-red-500">*</span>
-                </label>
-                <input
-                  type="email"
-                  id="student-email"
-                  autocomplete="email"
-                  placeholder="juan.delacruz@pmms.edu.ph"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-navy-800 focus:border-navy-800 transition"
-                />
-                <p id="email-error-msg" class="hidden text-xs text-red-600 font-medium mt-1.5 flex items-center gap-1">
-                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
-                  </svg>
-                  <span id="email-error-text">Only @pmms.edu.ph email addresses are allowed.</span>
-                </p>
-              </div>
-            </div>
-
-            <!-- Strict Honor Code & Rules Box -->
-            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-xs text-slate-700">
-              <p class="font-bold text-navy-900">Proctoring Rules:</p>
-              <ul class="space-y-1.5 text-slate-600">
-                <li class="flex items-start gap-2">
-                  <span class="text-amber-600 font-bold">1.</span>
-                  <span><strong>Single Submission Only:</strong> Once started, you cannot retake or re-open this quiz.</span>
-                </li>
-                <li class="flex items-start gap-2">
-                  <span class="text-amber-600 font-bold">2.</span>
-                  <span><strong>Camera Must Stay ON:</strong> Turning off or blocking your camera pauses and flags your exam.</span>
-                </li>
-                <li class="flex items-start gap-2">
-                  <span class="text-red-600 font-bold">3.</span>
-                  <span><strong>Tab-Switch Auto-End:</strong> Switching browser tabs or apps triggers a warning. On warning <span id="rule-strike-count" class="font-bold text-red-600">3</span>, your quiz terminates automatically.</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <!-- Right: Live Webcam Verification -->
-          <div class="md:col-span-6 flex flex-col justify-between space-y-4">
             <div>
-              <h2 class="text-base font-bold text-navy-900">Step 2: Live Camera Verification</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Your webcam must be active before starting the examination.</p>
+              <label for="studentEmailInput" class="block text-xs font-semibold text-slate-700 mb-1">
+                PMMS Institutional Email (@pmms.edu.ph) <span class="text-red-500">*</span>
+              </label>
+              <input
+                type="email"
+                id="studentEmailInput"
+                placeholder="juan.delacruz@pmms.edu.ph"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+              />
+              <p id="emailErrorMsg" class="hidden text-xs text-red-600 font-medium mt-1">
+                Please enter a valid @pmms.edu.ph email address.
+              </p>
+            </div>
+          </div>
+
+          <!-- Camera Verification Box -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-700">Live Webcam Verification <span class="text-red-500">*</span></span>
+              <span id="camStatusLabel" class="text-[11px] font-semibold text-amber-600">Camera Off</span>
             </div>
 
-            <!-- Camera Preview Frame -->
-            <div class="relative aspect-video w-full rounded-2xl bg-slate-900 border-2 border-slate-300 overflow-hidden flex items-center justify-center shadow-inner">
-              <video id="gate-video" autoplay playsinline muted class="hidden w-full h-full object-cover webcam-mirror"></video>
-
-              <!-- Placeholder when camera is off -->
-              <div id="gate-cam-placeholder" class="text-center p-4 space-y-2">
-                <div class="w-12 h-12 rounded-full bg-slate-800 text-slate-400 mx-auto flex items-center justify-center">
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
-                  </svg>
-                </div>
-                <p class="text-xs text-slate-300 font-medium">Camera feed not yet enabled</p>
-                <p class="text-[11px] text-slate-400">Click "Enable Camera" below and allow browser permission</p>
+            <div class="relative bg-slate-950 rounded-xl overflow-hidden aspect-video flex items-center justify-center border border-slate-300">
+              <video id="gateVideo" autoplay playsinline muted class="w-full h-full object-cover mirror-video hidden"></video>
+              <div id="gateCamPlaceholder" class="text-center p-4 space-y-2">
+                <p class="text-xs text-slate-300">Camera access is required before starting the quiz.</p>
+                <button
+                  type="button"
+                  id="enableCamBtn"
+                  class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition cursor-pointer"
+                >
+                  Enable Camera
+                </button>
               </div>
+            </div>
+            <p id="camErrorMsg" class="hidden text-xs text-red-600 font-medium"></p>
+          </div>
 
-              <!-- Live Status Pill -->
-              <div id="gate-cam-badge" class="hidden absolute top-3 left-3 bg-slate-950/80 backdrop-blur-sm text-white text-[11px] font-semibold px-2.5 py-1 rounded-full flex items-center gap-2 border border-white/15">
-                <span class="relative w-2 h-2 rounded-full bg-red-500 rec-dot"></span>
-                <span>CAMERA VERIFIED</span>
-              </div>
+          <button
+            type="button"
+            id="startQuizBtn"
+            disabled
+            class="w-full py-3 px-4 bg-emerald-600 disabled:bg-slate-300 disabled:text-slate-500 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow-sm transition cursor-pointer disabled:cursor-not-allowed"
+          >
+            Start Proctored Quiz
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 3: ACTIVE PROCTORED QUIZ WORKSPACE
+    ========================================================= -->
+    <section id="activeQuizView" class="hidden flex-1 flex flex-col">
+      <!-- Proctoring Control Bar -->
+      <div class="bg-white border-b border-slate-200 px-4 py-2.5 shadow-xs">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div>
+              <h2 id="activeQuizTitle" class="text-sm font-bold text-slate-900 leading-tight">Assessment</h2>
+              <p id="activeStudentTag" class="text-xs text-slate-500"></p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Next Snapshot Countdown -->
+            <div class="hidden md:flex items-center gap-1.5 bg-slate-100 px-2.5 py-1.5 rounded-lg text-xs text-slate-600 border border-slate-200">
+              <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+              <span>Shots: <strong id="shotCountDisplay">1</strong></span>
             </div>
 
-            <div id="cam-error-box" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl p-3"></div>
-
-            <!-- Action Buttons -->
-            <div class="space-y-2.5 pt-1">
-              <button
-                type="button"
-                id="enable-cam-btn"
-                class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
-                </svg>
-                <span id="enable-cam-text">Enable &amp; Verify Camera</span>
-              </button>
-
-              <button
-                type="button"
-                id="start-quiz-btn"
-                disabled
-                class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
-              >
-                <span>Start Proctored Quiz</span>
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                </svg>
-              </button>
+            <!-- Strike Counter -->
+            <div id="strikeBadge" class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 text-amber-800 px-3 py-1.5 rounded-lg text-xs font-bold">
+              <span>Warnings:</span>
+              <span id="strikeCounterText">0 / 3</span>
             </div>
+
+            <!-- Timer -->
+            <div id="timerBadge" class="flex items-center gap-1.5 bg-slate-900 text-white px-3 py-1.5 rounded-lg text-xs font-mono font-bold">
+              <span id="timerDisplay">45:00</span>
+            </div>
+
+            <!-- Finish Button -->
+            <button
+              type="button"
+              id="finishQuizBtn"
+              class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition cursor-pointer"
+            >
+              I Have Submitted &rarr; Finish
+            </button>
           </div>
         </div>
       </div>
-    </main>
-  </div>
 
-  <!-- ===================================================================== -->
-  <!-- VIEW 3: ACTIVE PROCTORED QUIZ ENVIRONMENT                             -->
-  <!-- ===================================================================== -->
-  <div id="view-exam" class="hidden fixed inset-0 z-30 bg-slate-100 flex flex-col">
-    <!-- Top Proctoring Control Bar -->
-    <header class="bg-navy-950 text-white border-b border-slate-800 px-3 sm:px-5 py-2 flex items-center justify-between gap-2 sm:gap-4 shrink-0 shadow-md">
-      <!-- Left: Quiz & Student Info -->
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-400 shrink-0">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
-          </svg>
-        </div>
-        <div class="min-w-0">
-          <h1 id="exam-header-title" class="text-xs sm:text-sm font-bold text-white truncate">Quiz Title</h1>
-          <p id="exam-header-student" class="text-[11px] text-slate-300 truncate font-mono">Student Name • student@pmms.edu.ph</p>
-        </div>
-      </div>
+      <!-- Embedded Google Form Container -->
+      <div class="flex-1 relative bg-slate-100">
+        <iframe
+          id="googleFormFrame"
+          src="about:blank"
+          class="w-full h-[calc(100vh-116px)] border-0"
+          allow="camera; microphone"
+        >Loading Google Form...</iframe>
 
-      <!-- Center/Right: Telemetry Pills & PiP Webcam -->
-      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-        <!-- Countdown Timer Pill -->
-        <div id="exam-timer-box" class="bg-navy-800 border border-slate-700 px-2.5 sm:px-3 py-1.5 rounded-xl flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5 text-amber-400 hidden sm:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <span id="exam-timer-display" class="font-mono text-xs sm:text-sm font-bold text-white">45:00</span>
-        </div>
-
-        <!-- Tab-Switch Strike Counter -->
-        <div id="exam-strikes-box" class="bg-slate-800 border border-slate-700 px-2.5 sm:px-3 py-1.5 rounded-xl flex items-center gap-1.5">
-          <span class="text-[11px] text-slate-300 hidden md:inline">Warnings:</span>
-          <span id="exam-strikes-display" class="font-mono text-xs sm:text-sm font-bold text-emerald-400">0 / 3</span>
-        </div>
-
-        <!-- Compact Picture-in-Picture Live Camera Feed -->
-        <div class="relative w-14 h-10 sm:w-20 sm:h-12 rounded-lg overflow-hidden bg-black border border-slate-600 shrink-0 shadow">
-          <video id="exam-video" autoplay playsinline muted class="w-full h-full object-cover webcam-mirror"></video>
-          <span class="absolute top-1 left-1 w-2 h-2 rounded-full bg-red-500 rec-dot"></span>
-        </div>
-
-        <!-- Finish & Submit Button -->
-        <button
-          type="button"
-          id="finish-exam-btn"
-          class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold px-3 sm:px-4 py-2 rounded-xl transition shadow cursor-pointer"
+        <!-- Floating Live Camera Monitor -->
+        <div
+          id="floatingCamCard"
+          class="fixed bottom-4 right-4 z-30 w-36 sm:w-44 bg-slate-900 rounded-xl overflow-hidden shadow-lg border-2 border-emerald-500"
         >
-          Finish &amp; Submit
-        </button>
-      </div>
-    </header>
-
-    <!-- Sub-bar Instruction Reminder -->
-    <div class="bg-amber-50 border-b border-amber-200 px-4 py-1.5 text-[11px] sm:text-xs text-amber-950 flex items-center justify-between gap-2 shrink-0">
-      <span>
-        <strong>Important:</strong> Click the purple <strong>Submit</strong> button inside the Google Form first, then click <strong>Finish &amp; Submit</strong> at the top right to generate your receipt.
-      </span>
-      <span class="hidden sm:inline font-mono text-amber-800">Tab monitoring active</span>
-    </div>
-
-    <!-- Embedded Google Form Container -->
-    <div class="relative flex-1 w-full bg-slate-200 overflow-hidden">
-      <iframe
-        id="google-form-iframe"
-        src="about:blank"
-        class="w-full h-full border-0 bg-white"
-        allow="camera; microphone"
-        title="PMMS Proctored Google Form"
-      >Loading Google Form...</iframe>
-
-      <!-- OVERLAY A: Camera Disconnected Urgent Blocker -->
-      <div id="overlay-camera-lost" class="hidden absolute inset-0 z-40 bg-navy-950/95 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="bg-white max-w-md w-full rounded-2xl p-6 sm:p-7 text-center shadow-2xl border-2 border-red-500 space-y-4">
-          <div class="w-14 h-14 rounded-full bg-red-100 text-red-600 mx-auto flex items-center justify-center">
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
-            </svg>
+          <div class="relative aspect-video bg-black">
+            <video id="activeVideo" autoplay playsinline muted class="w-full h-full object-cover mirror-video"></video>
+            <div class="absolute top-1.5 left-1.5 flex items-center gap-1 bg-black/70 px-1.5 py-0.5 rounded text-[10px] font-semibold text-white">
+              <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span>
+              <span>PROCTOR</span>
+            </div>
           </div>
-          <h2 class="text-xl font-extrabold text-slate-900">Camera Feed Interrupted!</h2>
-          <p class="text-sm text-slate-600 leading-relaxed">
-            Your webcam was disconnected or blocked. The exam form is paused and hidden until your camera is restored.
-          </p>
-          <button
-            type="button"
-            id="reconnect-cam-btn"
-            class="w-full py-3 px-4 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm transition cursor-pointer"
-          >
-            Re-enable Camera to Resume Exam
-          </button>
+          <div class="px-2 py-1 bg-slate-900 text-[10px] text-slate-300 flex items-center justify-between">
+            <span id="camLiveStatus">Cam Active</span>
+            <span id="lastShotLabel">Start Shot</span>
+          </div>
         </div>
       </div>
+    </section>
 
-      <!-- OVERLAY B: Tab-Switch Warning Modal (Strikes 1 & 2) -->
-      <div id="overlay-strike-warning" class="hidden absolute inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white max-w-md w-full rounded-2xl p-6 sm:p-7 text-center shadow-2xl border-2 border-amber-500 space-y-4">
-          <div class="w-14 h-14 rounded-full bg-amber-100 text-amber-600 mx-auto flex items-center justify-center">
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-            </svg>
-          </div>
-          <div>
-            <span id="modal-strike-badge" class="inline-block px-3 py-1 rounded-full bg-red-100 text-red-700 font-mono text-xs font-bold uppercase tracking-wider mb-2">
-              Warning 1 of 3
+    <!-- =========================================================
+         VIEW 4: PROCTORING VERIFICATION RECEIPT (COMPLETED / ENDED)
+    ========================================================= -->
+    <section id="receiptView" class="hidden max-w-2xl w-full mx-auto px-4 py-8">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div id="receiptBanner" class="bg-emerald-700 px-6 py-5 text-white">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider bg-white/15 px-2.5 py-0.5 rounded-full">
+              Official Session Record
             </span>
-            <h2 class="text-xl font-extrabold text-slate-900">Tab / Window Switch Detected!</h2>
+            <span id="receiptTimestampTop" class="text-xs text-white/80"></span>
           </div>
-          <p id="modal-strike-desc" class="text-sm text-slate-600 leading-relaxed">
-            Leaving the exam screen is strictly prohibited. If you reach 3 warnings, your examination will automatically terminate and lock.
+          <h2 id="receiptStatusHeading" class="text-xl font-bold mt-2">Quiz Session Completed</h2>
+          <p id="receiptStatusSub" class="text-xs text-white/90 mt-0.5">
+            Save or screenshot this verification receipt as proof of proctored completion.
           </p>
-          <button
-            type="button"
-            id="dismiss-warning-btn"
-            class="w-full py-3 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm transition cursor-pointer"
-          >
-            I Understand — Return to Quiz
-          </button>
         </div>
-      </div>
 
-      <!-- OVERLAY C: Custom Finish & Submit Confirmation Modal -->
-      <div id="overlay-confirm-finish" class="hidden absolute inset-0 z-40 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white max-w-md w-full rounded-2xl p-6 text-center shadow-2xl border border-slate-200 space-y-4">
-          <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
+        <div class="p-6 space-y-5">
+          <!-- Student & Exam Metadata -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
+            <div>
+              <span class="text-slate-500 block">Student Name</span>
+              <strong id="recStudentName" class="text-slate-900 text-sm">—</strong>
+            </div>
+            <div>
+              <span class="text-slate-500 block">Institutional Email</span>
+              <strong id="recStudentEmail" class="text-slate-900 text-sm">—</strong>
+            </div>
+            <div>
+              <span class="text-slate-500 block">Assessment Title</span>
+              <strong id="recQuizTitle" class="text-slate-900">—</strong>
+            </div>
+            <div>
+              <span class="text-slate-500 block">Tab-Switch Warnings</span>
+              <strong id="recWarnings" class="text-slate-900">—</strong>
+            </div>
+            <div>
+              <span class="text-slate-500 block">Session Status</span>
+              <strong id="recOutcome" class="text-slate-900">—</strong>
+            </div>
+            <div>
+              <span class="text-slate-500 block">Verification Hash</span>
+              <code id="recHash" class="text-blue-700 font-bold">—</code>
+            </div>
           </div>
-          <h2 class="text-lg font-extrabold text-slate-900">Confirm Quiz Completion</h2>
-          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            Have you already clicked the <strong>Submit</strong> button inside the Google Form? Once you end this session, your quiz will be locked and cannot be reopened.
+
+          <!-- Timestamped Camera Snapshot Gallery -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">
+                Captured Webcam Checkpoints (10-Min Intervals)
+              </h3>
+              <span id="recPhotoCount" class="text-xs text-slate-500">0 photos</span>
+            </div>
+
+            <div id="snapshotGallery" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Download PNG Receipt Button -->
+          <div class="pt-2 flex flex-col sm:flex-row gap-3">
+            <button
+              type="button"
+              id="downloadReceiptPngBtn"
+              class="flex-1 py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm shadow-sm transition cursor-pointer"
+            >
+              Download Receipt Image (PNG)
+            </button>
+          </div>
+          <p class="text-[11px] text-center text-slate-500">
+            Upload the downloaded PNG receipt or a full-screen screenshot to your instructor's submission portal if requested.
           </p>
-          <div class="grid grid-cols-2 gap-3 pt-2">
-            <button
-              type="button"
-              id="cancel-finish-btn"
-              class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm transition cursor-pointer"
-            >
-              Go Back to Form
-            </button>
-            <button
-              type="button"
-              id="confirm-finish-btn"
-              class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm transition cursor-pointer"
-            >
-              Yes, Generate Receipt
-            </button>
-          </div>
         </div>
       </div>
+    </section>
+
+  </main>
+
+  <!-- Tab-Switch Warning Modal -->
+  <div id="warningModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border-2 border-red-500 space-y-4 text-center">
+      <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto font-extrabold text-xl">
+        !
+      </div>
+      <h3 class="text-lg font-extrabold text-slate-900">Tab Switch / Focus Loss Detected</h3>
+      <p id="warningModalBody" class="text-sm text-slate-600">
+        Leaving the quiz window is prohibited.
+      </p>
+      <div class="bg-red-50 border border-red-200 rounded-xl py-2.5 px-4 text-xs font-bold text-red-800">
+        Warning <span id="modalStrikeNum">1</span> of <span id="modalMaxStrikes">3</span> — Reaching the limit will auto-end your quiz.
+      </div>
+      <button
+        type="button"
+        id="dismissWarningBtn"
+        class="w-full py-2.5 px-4 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-sm transition cursor-pointer"
+      >
+        Return to Quiz Immediately
+      </button>
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- VIEW 4: END-OF-QUIZ PROCTORING RECEIPT & LOCKED SCREEN                -->
-  <!-- ===================================================================== -->
-  <div id="view-receipt" class="hidden flex-1 flex flex-col">
-    <header class="bg-navy-900 text-white border-b border-slate-800">
-      <div class="max-w-3xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
-            </svg>
-          </div>
-          <span class="font-bold tracking-tight">PMMS QuizGuard — Official Session Record</span>
-        </div>
-        <span class="text-xs font-mono text-slate-400">ATTEMPT LOCKED</span>
-      </div>
-    </header>
+  <!-- Hidden Canvas for Snapshot & Receipt Rendering -->
+  <canvas id="captureCanvas" class="hidden"></canvas>
 
-    <main class="max-w-2xl w-full mx-auto px-4 sm:px-6 py-8 flex-1 flex items-center justify-center">
-      <div class="w-full bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden">
-        <!-- Status Top Strip -->
-        <div id="receipt-banner" class="bg-emerald-600 text-white px-6 py-5 text-center space-y-1.5">
-          <span id="receipt-status-badge" class="inline-block px-3 py-1 rounded-full bg-white/20 text-white font-mono text-xs font-bold tracking-wider uppercase">
-            COMPLETED
-          </span>
-          <h1 id="receipt-quiz-title" class="text-lg sm:text-xl font-extrabold">Examination Title</h1>
-          <p id="receipt-subtitle" class="text-xs text-white/90">Your proctored quiz session has ended and this browser is locked from re-entry.</p>
-        </div>
+  <!-- Institutional Footer (No Personal Watermark) -->
+  <footer class="bg-white border-t border-slate-200 py-3 px-4 text-center text-xs text-slate-500">
+    PMMS QuizGuard &bull; Academic Assessment Integrity Portal
+  </footer>
 
-        <!-- Receipt Details Grid -->
-        <div class="p-6 sm:p-8 space-y-5">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
-              <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Student Name</span>
-              <span id="rec-student-name" class="font-bold text-slate-900 mt-0.5 block">—</span>
-            </div>
-            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
-              <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">PMMS Institutional Email</span>
-              <span id="rec-student-email" class="font-mono font-semibold text-navy-900 mt-0.5 block text-xs sm:text-sm break-all">—</span>
-            </div>
-            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
-              <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Completion Timestamp</span>
-              <span id="rec-timestamp" class="font-mono text-xs text-slate-800 mt-0.5 block">—</span>
-            </div>
-            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
-              <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Tab-Switch Warnings</span>
-              <span id="rec-strikes" class="font-mono font-bold text-slate-900 mt-0.5 block">0 / 3</span>
-            </div>
-            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
-              <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Webcam Verification</span>
-              <span id="rec-camera" class="font-semibold text-emerald-700 mt-0.5 block text-xs">VERIFIED ACTIVE</span>
-            </div>
-            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
-              <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Verification Hash</span>
-              <span id="rec-hash" class="font-mono font-bold text-xs text-navy-800 mt-0.5 block select-all">—</span>
-            </div>
-          </div>
-
-          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-950 flex items-start gap-2.5">
-            <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
-            </svg>
-            <span>Take a screenshot or copy this verification receipt if requested by your instructor as proof of proctored attendance.</span>
-          </div>
-
-          <div class="flex flex-col sm:flex-row gap-3 pt-1">
-            <button
-              type="button"
-              id="copy-receipt-btn"
-              class="flex-1 py-3 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 7.5V6.108c0-1.135.845-2.098 1.976-2.192.373-.03.748-.057 1.123-.08M15.75 18H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08M15.75 18.75v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5A3.375 3.375 0 006.375 7.5H5.25m11.9-3.664A2.251 2.251 0 0015 2.25h-1.5a2.251 2.251 0 00-2.15 1.586m5.8 0c.065.21.1.433.1.664v.75h-6V4.5c0-.231.035-.454.1-.664M6.75 7.5H4.875c-.621 0-1.125.504-1.125 1.125v12c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V16.5a9 9 0 00-9-9z" />
-              </svg>
-              <span>Copy Proctoring Receipt</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </main>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- APPLICATION LOGIC                                                     -->
-  <!-- ===================================================================== -->
   <script>
     (function () {
-      'use strict';
+      // =========================================================
+      // 1. URL PARSING & COMPACT LINK ENCODING / DECODING
+      // =========================================================
+      const params = new URLSearchParams(window.location.search);
 
-      // Strict Institutional Domain Regex (@pmms.edu.ph)
-      const PMMS_EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@pmms\.edu\.ph$/i;
+      function extractGoogleFormId(rawInput) {
+        const trimmed = rawInput.trim();
+        // Extract src if user pasted full <iframe ...> snippet
+        const srcMatch = trimmed.match(/src=["']([^"']+)["']/i);
+        const urlStr = srcMatch ? srcMatch[1] : trimmed;
 
-      // Global Application State
-      const state = {
-        mode: 'instructor', // 'instructor' | 'student'
-        quizConfig: {
-          title: '',
-          formUrl: '',
-          mins: 45,
-          maxStrikes: 3,
-          quizId: ''
-        },
-        student: {
-          name: '',
-          email: ''
-        },
-        mediaStream: null,
-        cameraVerified: false,
-        examActive: false,
-        strikes: 0,
-        lastViolationTime: 0,
-        blurDebounceTimer: null,
-        countdownInterval: null,
-        cameraWatchdogInterval: null,
-        remainingSeconds: 0,
-        isPreviewMode: false
+        // Standard Google Form public ID pattern (/forms/d/e/1FAIpQL.../viewform)
+        const dEMatch = urlStr.match(/\/forms\/d\/e\/([a-zA-Z0-9_-]+)/);
+        if (dEMatch) return { type: 'e', id: dEMatch[1] };
+
+        // Direct form ID pattern (/forms/d/1FAIpQL.../viewform)
+        const dMatch = urlStr.match(/\/forms\/d\/([a-zA-Z0-9_-]+)/);
+        if (dMatch) return { type: 'd', id: dMatch[1] };
+
+        return { type: 'raw', id: urlStr };
+      }
+
+      function buildEmbedFormUrl(formRef) {
+        if (!formRef) return '';
+        if (formRef.startsWith('http://') || formRef.startsWith('https://')) {
+          if (formRef.includes('embedded=true')) return formRef;
+          return formRef.includes('?') ? `${formRef}&embedded=true` : `${formRef}?embedded=true`;
+        }
+        if (formRef.startsWith('d:')) {
+          return `https://docs.google.com/forms/d/${formRef.slice(2)}/viewform?embedded=true`;
+        }
+        const cleanId = formRef.startsWith('e:') ? formRef.slice(2) : formRef;
+        return `https://docs.google.com/forms/d/e/${cleanId}/viewform?embedded=true`;
+      }
+
+      // Support both new compact params (?f=...&q=...&t=...&w=...) and legacy params (?form=...&title=...&time=...&warn=...)
+      const encodedForm = params.get('f') || params.get('form');
+      const isStudentMode = Boolean(encodedForm);
+
+      const quizConfig = {
+        formUrl: encodedForm ? buildEmbedFormUrl(decodeURIComponent(encodedForm)) : '',
+        formKey: encodedForm || 'default',
+        title: decodeURIComponent(params.get('q') || params.get('title') || 'PMMS Online Assessment'),
+        durationMins: Math.max(1, parseInt(params.get('t') || params.get('time') || '45', 10) || 45),
+        maxWarnings: Math.max(1, parseInt(params.get('w') || params.get('warn') || '3', 10) || 3)
       };
 
-      // DOM Elements Cache
-      const views = {
-        instructor: document.getElementById('view-instructor'),
-        gatekeeper: document.getElementById('view-gatekeeper'),
-        exam: document.getElementById('view-exam'),
-        receipt: document.getElementById('view-receipt')
+      // =========================================================
+      // 2. DOM REFERENCES & STATE
+      // =========================================================
+      const instructorView = document.getElementById('instructorView');
+      const gatekeeperView = document.getElementById('gatekeeperView');
+      const activeQuizView = document.getElementById('activeQuizView');
+      const receiptView = document.getElementById('receiptView');
+
+      let mediaStream = null;
+      let snapshots = []; // { label, timeStr, dataUrl }
+      let quizActive = false;
+      let quizEnded = false;
+      let warningsCount = 0;
+      let remainingSeconds = quizConfig.durationMins * 60;
+      let timerInterval = null;
+      let snapshotInterval = null;
+      let cameraWatchInterval = null;
+      let lastBlurTimestamp = 0;
+      let elapsedMinutes = 0;
+
+      let studentInfo = {
+        name: '',
+        email: ''
       };
 
-      // -------------------------------------------------------------------
-      // UTILITY FUNCTIONS
-      // -------------------------------------------------------------------
+      const STORAGE_KEY = `pmms_qg_attempt_${btoa(quizConfig.formKey).slice(0, 24)}`;
 
-      function showView(viewName) {
-        Object.keys(views).forEach(key => {
-          if (key === viewName) {
-            views[key].classList.remove('hidden');
-          } else {
-            views[key].classList.add('hidden');
-          }
-        });
-      }
+      // =========================================================
+      // 3. INSTRUCTOR VIEW LOGIC
+      // =========================================================
+      if (!isStudentMode) {
+        instructorView.classList.remove('hidden');
 
-      function showToast(message, type = 'info') {
-        const container = document.getElementById('toast-container');
-        const toast = document.createElement('div');
-        const colors = {
-          info: 'bg-navy-900 text-white border-slate-700',
-          success: 'bg-emerald-700 text-white border-emerald-500',
-          warning: 'bg-amber-600 text-white border-amber-400',
-          error: 'bg-red-700 text-white border-red-500'
-        };
-        toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300 ${colors[type] || colors.info}`;
-        toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
-        container.appendChild(toast);
+        const setupForm = document.getElementById('setupForm');
+        const generatedLinkBox = document.getElementById('generatedLinkBox');
+        const studentLinkOutput = document.getElementById('studentLinkOutput');
+        const copyLinkBtn = document.getElementById('copyLinkBtn');
+        const previewStudentBtn = document.getElementById('previewStudentBtn');
+        const linkLengthBadge = document.getElementById('linkLengthBadge');
 
-        setTimeout(() => {
-          toast.style.opacity = '0';
-          toast.style.transform = 'translateY(8px)';
-          setTimeout(() => toast.remove(), 300);
-        }, 3500);
-      }
+        setupForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const rawForm = document.getElementById('formUrlInput').value;
+          const title = document.getElementById('quizTitleInput').value.trim() || 'PMMS Online Assessment';
+          const mins = parseInt(document.getElementById('durationInput').value, 10) || 45;
+          const warn = parseInt(document.getElementById('maxWarningsInput').value, 10) || 3;
 
-      function escapeHtml(str) {
-        const div = document.createElement('div');
-        div.textContent = str;
-        return div.innerHTML;
-      }
+          const extracted = extractGoogleFormId(rawForm);
+          let compactFormVal = extracted.id;
+          if (extracted.type === 'd') compactFormVal = `d:${extracted.id}`;
 
-      // Copy helper using execCommand fallback for iframe compatibility
-      function copyTextToClipboard(text, successMsg) {
-        const tempInput = document.createElement('textarea');
-        tempInput.value = text;
-        tempInput.style.position = 'fixed';
-        tempInput.style.opacity = '0';
-        document.body.appendChild(tempInput);
-        tempInput.select();
-        tempInput.setSelectionRange(0, 99999);
-        try {
-          const ok = document.execCommand('copy');
-          if (ok) {
-            showToast(successMsg, 'success');
-          } else {
-            showToast('Unable to copy automatically. Please select and copy manually.', 'warning');
-          }
-        } catch (err) {
-          showToast('Copy failed. Please highlight and press Ctrl+C.', 'error');
-        }
-        document.body.removeChild(tempInput);
-      }
-
-      // Deterministic lightweight hash for quiz ID & receipt verification
-      function generateHash(input) {
-        let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
-        for (let i = 0, ch; i < input.length; i++) {
-          ch = input.charCodeAt(i);
-          h1 = Math.imul(h1 ^ ch, 2654435761);
-          h2 = Math.imul(h2 ^ ch, 1597334677);
-        }
-        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-        const combined = (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).toUpperCase();
-        return `PMMS-${combined.padStart(10, '0')}`;
-      }
-
-      // Normalize Google Form URL to ?embedded=true
-      function normalizeGoogleFormUrl(rawInput) {
-        if (!rawInput) return '';
-        let cleaned = rawInput.trim();
-
-        // If user pasted the entire <iframe src="..."> snippet, extract src
-        const iframeSrcMatch = cleaned.match(/src=["']([^"']+)["']/i);
-        if (iframeSrcMatch && iframeSrcMatch[1]) {
-          cleaned = iframeSrcMatch[1].trim();
-        }
-
-        try {
-          const urlObj = new URL(cleaned);
-          // Ensure it's a Google Form or docs.google.com link
-          if (!urlObj.hostname.includes('google.com') && !urlObj.hostname.includes('forms.gle')) {
-            return '';
-          }
-          // Convert /edit to /viewform if instructor accidentally pasted editor link
-          if (urlObj.pathname.endsWith('/edit')) {
-            urlObj.pathname = urlObj.pathname.replace(/\/edit$/, '/viewform');
-          }
-          // Append embedded=true
-          urlObj.searchParams.set('embedded', 'true');
-          return urlObj.toString();
-        } catch (e) {
-          return '';
-        }
-      }
-
-      // Web Audio API Warning Beep (Zero external audio files)
-      function playAlertBeep(isFinalTermination = false) {
-        try {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          const ctx = new AudioCtx();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-
-          osc.type = isFinalTermination ? 'sawtooth' : 'triangle';
-          osc.frequency.setValueAtTime(isFinalTermination ? 320 : 660, ctx.currentTime);
-          if (isFinalTermination) {
-            osc.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + 0.55);
-          } else {
-            osc.frequency.setValueAtTime(880, ctx.currentTime + 0.14);
-          }
-
-          gain.gain.setValueAtTime(0.22, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (isFinalTermination ? 0.6 : 0.32));
-
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + (isFinalTermination ? 0.62 : 0.34));
-        } catch (err) {
-          // Ignore audio context blocks if any
-        }
-      }
-
-      // -------------------------------------------------------------------
-      // SINGLE-SUBMISSION LOCK (localStorage)
-      // -------------------------------------------------------------------
-
-      function getLockStorageKey(quizId, email = '') {
-        const normalizedEmail = email.trim().toLowerCase();
-        return normalizedEmail
-          ? `pmms_qg_lock_${quizId}_${normalizedEmail}`
-          : `pmms_qg_device_lock_${quizId}`;
-      }
-
-      function saveCompletedReceipt(receiptData) {
-        try {
-          const payload = JSON.stringify(receiptData);
-          // Lock both the specific student email AND this browser for this quiz
-          localStorage.setItem(getLockStorageKey(state.quizConfig.quizId, receiptData.email), payload);
-          localStorage.setItem(getLockStorageKey(state.quizConfig.quizId), payload);
-        } catch (e) {
-          console.warn('localStorage unavailable:', e);
-        }
-      }
-
-      function getExistingReceipt(quizId, email = '') {
-        try {
-          const byEmail = email ? localStorage.getItem(getLockStorageKey(quizId, email)) : null;
-          const byDevice = localStorage.getItem(getLockStorageKey(quizId));
-          const raw = byEmail || byDevice;
-          return raw ? JSON.parse(raw) : null;
-        } catch (e) {
-          return null;
-        }
-      }
-
-      // -------------------------------------------------------------------
-      // VIEW 1: INSTRUCTOR SETUP LOGIC
-      // -------------------------------------------------------------------
-
-      function initInstructorSetup() {
-        const titleInput = document.getElementById('setup-title');
-        const urlInput = document.getElementById('setup-form-url');
-        const minsInput = document.getElementById('setup-mins');
-        const strikesSelect = document.getElementById('setup-strikes');
-        const outputArea = document.getElementById('generated-link-output');
-        const copyBtn = document.getElementById('copy-link-btn');
-        const previewBtn = document.getElementById('preview-student-btn');
-        const statusBadge = document.getElementById('link-status-badge');
-        const urlHint = document.getElementById('url-normalize-hint');
-
-        // Collapsible Google Form Settings Tips
-        const toggleTipsBtn = document.getElementById('toggle-tips-btn');
-        const tipsContent = document.getElementById('tips-content');
-        const tipsChevron = document.getElementById('tips-chevron');
-        toggleTipsBtn.addEventListener('click', () => {
-          tipsContent.classList.toggle('hidden');
-          tipsChevron.classList.toggle('rotate-180');
-        });
-
-        function updateGeneratedLink() {
-          const title = titleInput.value.trim();
-          const normalizedForm = normalizeGoogleFormUrl(urlInput.value);
-          const mins = Math.max(0, parseInt(minsInput.value, 10) || 0);
-          const strikes = parseInt(strikesSelect.value, 10) || 3;
-
-          if (urlInput.value.trim() && !normalizedForm) {
-            urlHint.innerHTML = `<span class="text-red-600 font-semibold">Please enter a valid Google Form URL (docs.google.com/forms/...).</span>`;
-          } else if (normalizedForm) {
-            urlHint.innerHTML = `<span class="text-emerald-700 font-medium">Valid Google Form detected &amp; formatted for embedded proctoring.</span>`;
-          } else {
-            urlHint.innerHTML = `Paste either the standard <code class="bg-slate-100 px-1 rounded">/viewform</code> link or the <code class="bg-slate-100 px-1 rounded">&lt;iframe&gt;</code> embed URL — QuizGuard automatically formats it.`;
-          }
-
-          if (!title || !normalizedForm) {
-            outputArea.value = '';
-            copyBtn.disabled = true;
-            previewBtn.disabled = true;
-            statusBadge.textContent = 'Awaiting Form URL';
-            statusBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
-            return;
-          }
-
-          // Build clean shareable URL using query params
           const baseUrl = window.location.origin + window.location.pathname;
-          const params = new URLSearchParams();
-          params.set('title', title);
-          params.set('form', normalizedForm);
-          params.set('mins', String(mins));
-          params.set('strikes', String(strikes));
+          const shareParams = new URLSearchParams();
+          shareParams.set('f', compactFormVal);
+          shareParams.set('q', title);
+          shareParams.set('t', String(mins));
+          shareParams.set('w', String(warn));
 
-          const fullStudentUrl = `${baseUrl}?${params.toString()}`;
-          outputArea.value = fullStudentUrl;
-          copyBtn.disabled = false;
-          previewBtn.disabled = false;
-          statusBadge.textContent = 'Ready to Share';
-          statusBadge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
-        }
-
-        titleInput.addEventListener('input', updateGeneratedLink);
-        urlInput.addEventListener('input', updateGeneratedLink);
-        minsInput.addEventListener('input', updateGeneratedLink);
-        strikesSelect.addEventListener('change', updateGeneratedLink);
-
-        copyBtn.addEventListener('click', () => {
-          if (!outputArea.value) return;
-          copyTextToClipboard(outputArea.value, 'Student exam link copied to clipboard!');
+          const fullStudentUrl = `${baseUrl}?${shareParams.toString()}`;
+          studentLinkOutput.value = fullStudentUrl;
+          previewStudentBtn.href = fullStudentUrl;
+          linkLengthBadge.textContent = `${fullStudentUrl.length} chars`;
+          generatedLinkBox.classList.remove('hidden');
         });
 
-        previewBtn.addEventListener('click', () => {
-          if (!outputArea.value) return;
-          const title = titleInput.value.trim();
-          const normalizedForm = normalizeGoogleFormUrl(urlInput.value);
-          const mins = Math.max(0, parseInt(minsInput.value, 10) || 0);
-          const strikes = parseInt(strikesSelect.value, 10) || 3;
-
-          state.isPreviewMode = true;
-          loadStudentConfig({
-            title,
-            formUrl: normalizedForm,
-            mins,
-            maxStrikes: strikes
+        copyLinkBtn.addEventListener('click', function () {
+          studentLinkOutput.select();
+          navigator.clipboard.writeText(studentLinkOutput.value).then(() => {
+            copyLinkBtn.textContent = 'Copied!';
+            setTimeout(() => (copyLinkBtn.textContent = 'Copy Link'), 2000);
           });
         });
+
+        return; // Stop here for Instructor mode
       }
 
-      // -------------------------------------------------------------------
-      // VIEW 2: STUDENT GATEKEEPER LOGIC
-      // -------------------------------------------------------------------
+      // =========================================================
+      // 4. STUDENT MODE INITIALIZATION & SINGLE-ATTEMPT CHECK
+      // =========================================================
+      gatekeeperView.classList.remove('hidden');
+      document.getElementById('gateQuizTitle').textContent = quizConfig.title;
+      document.getElementById('gateDurationBadge').textContent = `${quizConfig.durationMins} Mins`;
+      document.getElementById('ruleStrikeCount').textContent = String(quizConfig.maxWarnings);
 
-      function loadStudentConfig(config) {
-        state.quizConfig = {
-          title: config.title || 'PMMS Proctored Examination',
-          formUrl: config.formUrl,
-          mins: config.mins,
-          maxStrikes: config.maxStrikes || 3,
-          quizId: generateHash(`${config.title}|${config.formUrl}`)
+      const savedAttemptRaw = localStorage.getItem(STORAGE_KEY);
+      if (savedAttemptRaw) {
+        try {
+          const savedRecord = JSON.parse(savedAttemptRaw);
+          document.getElementById('gateFormContainer').classList.add('hidden');
+          document.getElementById('alreadyAttemptedBox').classList.remove('hidden');
+          document.getElementById('viewSavedReceiptBtn').addEventListener('click', () => {
+            gatekeeperView.classList.add('hidden');
+            renderReceiptScreen(savedRecord);
+          });
+        } catch (_) {
+          // Ignore malformed storage
+        }
+      }
+
+      // =========================================================
+      // 5. CAMERA & @PMMS.EDU.PH VALIDATION
+      // =========================================================
+      const studentNameInput = document.getElementById('studentNameInput');
+      const studentEmailInput = document.getElementById('studentEmailInput');
+      const emailErrorMsg = document.getElementById('emailErrorMsg');
+      const enableCamBtn = document.getElementById('enableCamBtn');
+      const gateVideo = document.getElementById('gateVideo');
+      const gateCamPlaceholder = document.getElementById('gateCamPlaceholder');
+      const camStatusLabel = document.getElementById('camStatusLabel');
+      const camErrorMsg = document.getElementById('camErrorMsg');
+      const startQuizBtn = document.getElementById('startQuizBtn');
+
+      function isValidPmmsEmail(email) {
+        return /^[a-zA-Z0-9._%+-]+@pmms\.edu\.ph$/i.test(email.trim());
+      }
+
+      function updateStartButtonState() {
+        const nameOk = studentNameInput.value.trim().length >= 2;
+        const emailVal = studentEmailInput.value.trim();
+        const emailOk = isValidPmmsEmail(emailVal);
+
+        if (emailVal.length > 0 && !emailOk) {
+          emailErrorMsg.classList.remove('hidden');
+        } else {
+          emailErrorMsg.classList.add('hidden');
+        }
+
+        const camOk = Boolean(mediaStream && mediaStream.getVideoTracks().some(t => t.readyState === 'live'));
+        startQuizBtn.disabled = !(nameOk && emailOk && camOk);
+      }
+
+      studentNameInput.addEventListener('input', updateStartButtonState);
+      studentEmailInput.addEventListener('input', updateStartButtonState);
+
+      enableCamBtn.addEventListener('click', async function () {
+        camErrorMsg.classList.add('hidden');
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+            audio: false
+          });
+          gateVideo.srcObject = mediaStream;
+          gateVideo.classList.remove('hidden');
+          gateCamPlaceholder.classList.add('hidden');
+          camStatusLabel.textContent = 'Camera Verified';
+          camStatusLabel.className = 'text-[11px] font-bold text-emerald-600';
+          updateStartButtonState();
+        } catch (err) {
+          camErrorMsg.textContent =
+            'Unable to access camera. Please allow camera permissions in your browser and ensure no other app (like Google Meet on mobile) is locking the camera.';
+          camErrorMsg.classList.remove('hidden');
+        }
+      });
+
+      // =========================================================
+      // 6. WEBCAM SNAPSHOT ENGINE (START, EVERY 10 MINS, END)
+      // =========================================================
+      const activeVideo = document.getElementById('activeVideo');
+      const captureCanvas = document.getElementById('captureCanvas');
+
+      function captureSnapshot(checkpointLabel) {
+        const videoEl = activeVideo.srcObject ? activeVideo : gateVideo;
+        if (!videoEl || videoEl.readyState < 2) return;
+
+        const width = 320;
+        const height = 240;
+        captureCanvas.width = width;
+        captureCanvas.height = height;
+        const ctx = captureCanvas.getContext('2d');
+
+        // Draw mirrored so saved image matches natural student view
+        ctx.save();
+        ctx.translate(width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(videoEl, 0, 0, width, height);
+        ctx.restore();
+
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        // Stamp subtle timestamp bar on image
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+        ctx.fillRect(0, height - 22, width, 22);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.fillText(`${checkpointLabel} • ${timeStr}`, 8, height - 7);
+
+        const dataUrl = captureCanvas.toDataURL('image/jpeg', 0.72);
+        snapshots.push({
+          label: checkpointLabel,
+          timeStr: timeStr,
+          dataUrl: dataUrl
+        });
+
+        document.getElementById('shotCountDisplay').textContent = String(snapshots.length);
+        document.getElementById('lastShotLabel').textContent = checkpointLabel;
+      }
+
+      // =========================================================
+      // 7. START QUIZ & PROCTORING MONITORS
+      // =========================================================
+      startQuizBtn.addEventListener('click', function () {
+        if (startQuizBtn.disabled) return;
+
+        studentInfo.name = studentNameInput.value.trim();
+        studentInfo.email = studentEmailInput.value.trim().toLowerCase();
+
+        // Transition views
+        gatekeeperView.classList.add('hidden');
+        activeQuizView.classList.remove('hidden');
+        document.getElementById('headerStatusBadge').classList.remove('hidden');
+
+        document.getElementById('activeQuizTitle').textContent = quizConfig.title;
+        document.getElementById('activeStudentTag').textContent = `${studentInfo.name} (${studentInfo.email})`;
+        document.getElementById('strikeCounterText').textContent = `0 / ${quizConfig.maxWarnings}`;
+        document.getElementById('modalMaxStrikes').textContent = String(quizConfig.maxWarnings);
+
+        // Attach live stream to floating monitor
+        activeVideo.srcObject = mediaStream;
+        document.getElementById('googleFormFrame').src = quizConfig.formUrl;
+
+        quizActive = true;
+
+        // Capture initial Start snapshot once activeVideo plays
+        setTimeout(() => captureSnapshot('Start (0m)'), 800);
+
+        // Capture a snapshot every 10 minutes (600,000 ms)
+        snapshotInterval = setInterval(() => {
+          if (!quizActive || quizEnded) return;
+          elapsedMinutes += 10;
+          captureSnapshot(`${elapsedMinutes}m Mark`);
+        }, 10 * 60 * 1000);
+
+        // Countdown Timer
+        updateTimerUI();
+        timerInterval = setInterval(() => {
+          if (!quizActive || quizEnded) return;
+          remainingSeconds--;
+          updateTimerUI();
+          if (remainingSeconds <= 0) {
+            finalizeQuiz('Time Expired (Auto-Ended)', true);
+          }
+        }, 1000);
+
+        // Monitor live camera track health
+        cameraWatchInterval = setInterval(() => {
+          if (!quizActive || quizEnded) return;
+          const track = mediaStream && mediaStream.getVideoTracks()[0];
+          const camCard = document.getElementById('floatingCamCard');
+          const camLiveStatus = document.getElementById('camLiveStatus');
+          if (!track || track.readyState !== 'live' || track.muted) {
+            camCard.classList.add('camera-alert');
+            camLiveStatus.textContent = 'Cam Interrupted!';
+          } else {
+            camCard.classList.remove('camera-alert');
+            camLiveStatus.textContent = 'Cam Active';
+          }
+        }, 2500);
+      });
+
+      function updateTimerUI() {
+        const mins = Math.floor(Math.max(0, remainingSeconds) / 60);
+        const secs = Math.max(0, remainingSeconds) % 60;
+        document.getElementById('timerDisplay').textContent =
+          `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+
+      // =========================================================
+      // 8. TAB-SWITCH & WINDOW BLUR DETECTION (IFRAME SAFE)
+      // =========================================================
+      function playWarningBeep() {
+        try {
+          const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const oscillator = audioCtx.createOscillator();
+          const gainNode = audioCtx.createGain();
+          oscillator.type = 'sine';
+          oscillator.frequency.setValueAtTime(880, audioCtx.currentTime);
+          gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+          oscillator.connect(gainNode);
+          gainNode.connect(audioCtx.destination);
+          oscillator.start();
+          oscillator.stop(audioCtx.currentTime + 0.25);
+        } catch (_) {}
+      }
+
+      function registerViolation(reasonText) {
+        if (!quizActive || quizEnded) return;
+        const now = Date.now();
+        if (now - lastBlurTimestamp < 1200) return; // Debounce duplicate visibility + blur events
+        lastBlurTimestamp = now;
+
+        warningsCount++;
+        playWarningBeep();
+
+        document.getElementById('strikeCounterText').textContent = `${warningsCount} / ${quizConfig.maxWarnings}`;
+        document.getElementById('modalStrikeNum').textContent = String(warningsCount);
+        document.getElementById('warningModalBody').textContent = reasonText;
+
+        if (warningsCount >= quizConfig.maxWarnings) {
+          document.getElementById('warningModal').classList.add('hidden');
+          finalizeQuiz(`Auto-Ended (${quizConfig.maxWarnings} Tab-Switch Violations)`, true);
+        } else {
+          document.getElementById('warningModal').classList.remove('hidden');
+        }
+      }
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden && quizActive && !quizEnded) {
+          registerViolation('You switched to another browser tab or minimized the window.');
+        }
+      });
+
+      window.addEventListener('blur', function () {
+        if (!quizActive || quizEnded) return;
+        // Ignore blur when student clicks inside the embedded Google Form iframe
+        setTimeout(() => {
+          if (document.activeElement && document.activeElement.tagName === 'IFRAME') {
+            return;
+          }
+          if (!document.hasFocus()) {
+            registerViolation('Focus left the proctored quiz window (split-screen or external app detected).');
+          }
+        }, 120);
+      });
+
+      document.getElementById('dismissWarningBtn').addEventListener('click', function () {
+        document.getElementById('warningModal').classList.add('hidden');
+      });
+
+      // Manual Finish Confirmation
+      document.getElementById('finishQuizBtn').addEventListener('click', function () {
+        const confirmed = window.confirm(
+          'Have you already clicked the "Submit" button inside the Google Form?\n\nClick OK to end proctoring and generate your Verification Receipt.'
+        );
+        if (confirmed) {
+          finalizeQuiz('Completed & Submitted', false);
+        }
+      });
+
+      // =========================================================
+      // 9. FINALIZE SESSION, STOP CAMERA & GENERATE RECEIPT
+      // =========================================================
+      function computeVerificationHash(record) {
+        const raw = `${record.email}|${record.title}|${record.warnings}|${record.outcome}|${record.completedAt}`;
+        let hash = 0;
+        for (let i = 0; i < raw.length; i++) {
+          hash = (hash << 5) - hash + raw.charCodeAt(i);
+          hash |= 0;
+        }
+        return 'PMMS-' + Math.abs(hash).toString(16).toUpperCase().padStart(8, '0');
+      }
+
+      function finalizeQuiz(outcomeText, isTerminated) {
+        if (quizEnded) return;
+        quizEnded = true;
+        quizActive = false;
+
+        clearInterval(timerInterval);
+        clearInterval(snapshotInterval);
+        clearInterval(cameraWatchInterval);
+
+        // Capture final snapshot before stopping camera stream
+        captureSnapshot(isTerminated ? 'Auto-End' : 'Finish');
+
+        // Stop webcam tracks
+        if (mediaStream) {
+          mediaStream.getTracks().forEach(track => track.stop());
+        }
+
+        const completedAt = new Date().toLocaleString();
+        const record = {
+          name: studentInfo.name,
+          email: studentInfo.email,
+          title: quizConfig.title,
+          warnings: `${warningsCount} / ${quizConfig.maxWarnings}`,
+          outcome: outcomeText,
+          isTerminated: isTerminated,
+          completedAt: completedAt,
+          snapshots: snapshots
         };
+        record.hash = computeVerificationHash(record);
 
-        // Check if this browser already completed/terminated this quiz
-        const existingReceipt = getExistingReceipt(state.quizConfig.quizId);
-        if (existingReceipt && !state.isPreviewMode) {
-          renderReceiptScreen(existingReceipt);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
+        } catch (_) {
+          // Fallback if localStorage quota is tight with multiple photos
+          const compactRecord = { ...record, snapshots: snapshots.slice(-2) };
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(compactRecord));
+          } catch (__) {}
+        }
+
+        document.getElementById('warningModal').classList.add('hidden');
+        activeQuizView.classList.add('hidden');
+        renderReceiptScreen(record);
+      }
+
+      function renderReceiptScreen(record) {
+        receiptView.classList.remove('hidden');
+
+        const banner = document.getElementById('receiptBanner');
+        const heading = document.getElementById('receiptStatusHeading');
+        const sub = document.getElementById('receiptStatusSub');
+
+        if (record.isTerminated) {
+          banner.className = 'bg-red-700 px-6 py-5 text-white';
+          heading.textContent = 'Quiz Session Auto-Terminated';
+          sub.textContent = 'Your session was locked due to exceeding proctoring limits.';
+        } else {
+          banner.className = 'bg-emerald-700 px-6 py-5 text-white';
+          heading.textContent = 'Proctored Quiz Session Completed';
+          sub.textContent = 'Download or screenshot this verification receipt as proof of integrity.';
+        }
+
+        document.getElementById('receiptTimestampTop').textContent = record.completedAt;
+        document.getElementById('recStudentName').textContent = record.name;
+        document.getElementById('recStudentEmail').textContent = record.email;
+        document.getElementById('recQuizTitle').textContent = record.title;
+        document.getElementById('recWarnings').textContent = record.warnings;
+        document.getElementById('recOutcome').textContent = record.outcome;
+        document.getElementById('recHash').textContent = record.hash;
+
+        const gallery = document.getElementById('snapshotGallery');
+        gallery.innerHTML = '';
+        const shots = record.snapshots || [];
+        document.getElementById('recPhotoCount').textContent = `${shots.length} photo${shots.length === 1 ? '' : 's'}`;
+
+        shots.forEach(shot => {
+          const card = document.createElement('div');
+          card.className = 'rounded-xl overflow-hidden border border-slate-200 bg-slate-900';
+          card.innerHTML = `
+            <img src="${shot.dataUrl}" alt="${shot.label}" class="w-full aspect-video object-cover" />
+            <div class="px-2.5 py-1.5 bg-white text-[11px] flex items-center justify-between">
+              <span class="font-bold text-slate-800">${shot.label}</span>
+              <span class="text-slate-500">${shot.timeStr}</span>
+            </div>
+          `;
+          gallery.appendChild(card);
+        });
+
+        // Wire up PNG Receipt Download
+        document.getElementById('downloadReceiptPngBtn').onclick = () => downloadReceiptAsPng(record);
+      }
+
+      // =========================================================
+      // 10. COMPILE RECEIPT + SNAPSHOTS INTO DOWNLOADABLE PNG
+      // =========================================================
+      function downloadReceiptAsPng(record) {
+        const shots = record.snapshots || [];
+        const cols = 3;
+        const rows = Math.max(1, Math.ceil(shots.length / cols));
+        const canvasW = 900;
+        const headerH = 260;
+        const thumbW = 270;
+        const thumbH = 202;
+        const gap = 20;
+        const canvasH = headerH + rows * (thumbH + gap) + 50;
+
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = canvasW;
+        outCanvas.height = canvasH;
+        const ctx = outCanvas.getContext('2d');
+
+        // Background
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, canvasW, canvasH);
+
+        // Top Header
+        ctx.fillStyle = record.isTerminated ? '#b91c1c' : '#047857';
+        ctx.fillRect(0, 0, canvasW, 95);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 24px Inter, sans-serif';
+        ctx.fillText('PMMS QuizGuard — Proctoring Verification Receipt', 30, 42);
+        ctx.font = '14px Inter, sans-serif';
+        ctx.fillText(`${record.outcome}  •  ${record.completedAt}`, 30, 70);
+
+        // Metadata Block
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 15px Inter, sans-serif';
+        ctx.fillText(`Student: ${record.name} (${record.email})`, 30, 130);
+        ctx.fillText(`Assessment: ${record.title}`, 30, 156);
+        ctx.fillText(`Tab Warnings: ${record.warnings}    |    Verification Hash: ${record.hash}`, 30, 182);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = 'bold 13px Inter, sans-serif';
+        ctx.fillText(`CAPTURED WEBCAM CHECKPOINTS (${shots.length} TOTAL):`, 30, 228);
+
+        if (shots.length === 0) {
+          triggerPngSave(outCanvas, record);
           return;
         }
 
-        // Populate Gatekeeper UI
-        document.getElementById('gate-quiz-title').textContent = state.quizConfig.title;
-        document.getElementById('gate-time-badge').textContent =
-          state.quizConfig.mins > 0 ? `Time: ${state.quizConfig.mins} mins` : 'Untimed';
-        document.getElementById('gate-strikes-badge').textContent = `Max Warnings: ${state.quizConfig.maxStrikes}`;
-        document.getElementById('rule-strike-count').textContent = state.quizConfig.maxStrikes;
+        let loaded = 0;
+        shots.forEach((shot, idx) => {
+          const img = new Image();
+          img.onload = () => {
+            const col = idx % cols;
+            const row = Math.floor(idx / cols);
+            const x = 30 + col * (thumbW + gap);
+            const y = headerH + row * (thumbH + gap);
 
-        const backBtn = document.getElementById('back-to-setup-btn');
-        if (state.isPreviewMode) {
-          backBtn.classList.remove('hidden');
-        } else {
-          backBtn.classList.add('hidden');
-        }
+            ctx.drawImage(img, x, y, thumbW, thumbH);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x, y, thumbW, thumbH);
 
-        showView('gatekeeper');
-      }
-
-      function initGatekeeperEvents() {
-        const nameInput = document.getElementById('student-name');
-        const emailInput = document.getElementById('student-email');
-        const emailErrorMsg = document.getElementById('email-error-msg');
-        const emailErrorText = document.getElementById('email-error-text');
-        const enableCamBtn = document.getElementById('enable-cam-btn');
-        const enableCamText = document.getElementById('enable-cam-text');
-        const startQuizBtn = document.getElementById('start-quiz-btn');
-        const camErrorBox = document.getElementById('cam-error-box');
-        const gateVideo = document.getElementById('gate-video');
-        const gateCamPlaceholder = document.getElementById('gate-cam-placeholder');
-        const gateCamBadge = document.getElementById('gate-cam-badge');
-        const backBtn = document.getElementById('back-to-setup-btn');
-
-        backBtn.addEventListener('click', () => {
-          stopCameraStream();
-          state.isPreviewMode = false;
-          showView('instructor');
-        });
-
-        function validateGatekeeperForm() {
-          const nameVal = nameInput.value.trim();
-          const emailVal = emailInput.value.trim();
-          const isValidEmail = PMMS_EMAIL_REGEX.test(emailVal);
-
-          if (emailVal.length > 0 && !isValidEmail) {
-            emailErrorMsg.classList.remove('hidden');
-            emailErrorText.textContent = 'Access Restricted: Only official @pmms.edu.ph email addresses are allowed.';
-            emailInput.classList.add('border-red-500', 'bg-red-50/40');
-          } else {
-            emailErrorMsg.classList.add('hidden');
-            emailInput.classList.remove('border-red-500', 'bg-red-50/40');
-          }
-
-          const readyToStart = nameVal.length >= 2 && isValidEmail && state.cameraVerified;
-          startQuizBtn.disabled = !readyToStart;
-        }
-
-        nameInput.addEventListener('input', validateGatekeeperForm);
-        emailInput.addEventListener('input', validateGatekeeperForm);
-
-        enableCamBtn.addEventListener('click', async () => {
-          camErrorBox.classList.add('hidden');
-          enableCamBtn.disabled = true;
-          enableCamText.textContent = 'Requesting Camera Access...';
-
-          try {
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-              throw new Error('Your browser does not support webcam access. Please use Google Chrome or Microsoft Edge.');
-            }
-
-            const stream = await navigator.mediaDevices.getUserMedia({
-              video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
-              audio: false
-            });
-
-            state.mediaStream = stream;
-            state.cameraVerified = true;
-
-            gateVideo.srcObject = stream;
-            gateVideo.classList.remove('hidden');
-            gateCamPlaceholder.classList.add('hidden');
-            gateCamBadge.classList.remove('hidden');
-
-            enableCamText.textContent = 'Camera Verified & Active';
-            enableCamBtn.classList.remove('bg-slate-800', 'hover:bg-slate-700');
-            enableCamBtn.classList.add('bg-emerald-700');
-            validateGatekeeperForm();
-            showToast('Webcam verified successfully!', 'success');
-          } catch (err) {
-            state.cameraVerified = false;
-            enableCamBtn.disabled = false;
-            enableCamText.textContent = 'Retry Camera Access';
-            camErrorBox.textContent = err.name === 'NotAllowedError'
-              ? 'Camera permission was denied. Please allow camera access in your browser address bar and try again.'
-              : (err.message || 'Unable to access webcam. Ensure no other app is using your camera.');
-            camErrorBox.classList.remove('hidden');
-            validateGatekeeperForm();
-          }
-        });
-
-        startQuizBtn.addEventListener('click', () => {
-          const nameVal = nameInput.value.trim();
-          const emailVal = emailInput.value.trim().toLowerCase();
-
-          if (!PMMS_EMAIL_REGEX.test(emailVal)) {
-            emailErrorMsg.classList.remove('hidden');
-            showToast('Only @pmms.edu.ph emails are permitted.', 'error');
-            return;
-          }
-
-          // Check single-submission lock for this specific email
-          const priorAttempt = getExistingReceipt(state.quizConfig.quizId, emailVal);
-          if (priorAttempt && !state.isPreviewMode) {
-            stopCameraStream();
-            renderReceiptScreen(priorAttempt);
-            showToast('This @pmms.edu.ph account has already taken this quiz.', 'warning');
-            return;
-          }
-
-          if (!state.cameraVerified || !isCameraStreamLive()) {
-            showToast('Active webcam feed is required to begin.', 'error');
-            return;
-          }
-
-          state.student = { name: nameVal, email: emailVal };
-          beginActiveExam();
-        });
-      }
-
-      // -------------------------------------------------------------------
-      // VIEW 3: ACTIVE PROCTORING & TAB-SWITCH ENGINE
-      // -------------------------------------------------------------------
-
-      function isCameraStreamLive() {
-        if (!state.mediaStream) return false;
-        const videoTracks = state.mediaStream.getVideoTracks();
-        if (!videoTracks || videoTracks.length === 0) return false;
-        const track = videoTracks[0];
-        return track.readyState === 'live' && track.enabled && !track.muted;
-      }
-
-      function stopCameraStream() {
-        if (state.mediaStream) {
-          state.mediaStream.getTracks().forEach(t => t.stop());
-          state.mediaStream = null;
-        }
-        state.cameraVerified = false;
-      }
-
-      function beginActiveExam() {
-        state.examActive = true;
-        state.strikes = 0;
-        state.lastViolationTime = 0;
-
-        // Populate Top Proctoring Bar
-        document.getElementById('exam-header-title').textContent = state.quizConfig.title;
-        document.getElementById('exam-header-student').textContent = `${state.student.name} • ${state.student.email}`;
-        updateStrikeCounterUI();
-
-        // Attach live webcam feed to top-right PiP video element
-        const examVideo = document.getElementById('exam-video');
-        examVideo.srcObject = state.mediaStream;
-
-        // Load Google Form into iframe
-        const iframe = document.getElementById('google-form-iframe');
-        iframe.src = state.quizConfig.formUrl;
-
-        // Initialize Countdown Timer
-        const timerBox = document.getElementById('exam-timer-box');
-        const timerDisplay = document.getElementById('exam-timer-display');
-        if (state.quizConfig.mins > 0) {
-          timerBox.classList.remove('hidden');
-          state.remainingSeconds = state.quizConfig.mins * 60;
-          renderTimerDisplay();
-          state.countdownInterval = setInterval(() => {
-            if (!state.examActive) return;
-            state.remainingSeconds--;
-            renderTimerDisplay();
-            if (state.remainingSeconds <= 0) {
-              clearInterval(state.countdownInterval);
-              finalizeExam('TIME EXPIRED');
-            }
-          }, 1000);
-        } else {
-          timerDisplay.textContent = 'UNTIMED';
-        }
-
-        // Start Camera Disconnect Watchdog (checks every 1.5s + track ended event)
-        attachCameraTrackListeners();
-        state.cameraWatchdogInterval = setInterval(() => {
-          if (!state.examActive) return;
-          if (!isCameraStreamLive()) {
-            document.getElementById('overlay-camera-lost').classList.remove('hidden');
-          }
-        }, 1500);
-
-        showView('exam');
-        showToast('Proctoring session started. Stay on this tab until finished.', 'info');
-      }
-
-      function attachCameraTrackListeners() {
-        if (!state.mediaStream) return;
-        const track = state.mediaStream.getVideoTracks()[0];
-        if (track) {
-          track.onended = () => {
-            if (state.examActive) {
-              document.getElementById('overlay-camera-lost').classList.remove('hidden');
+            loaded++;
+            if (loaded === shots.length) {
+              triggerPngSave(outCanvas, record);
             }
           };
-          track.onmute = () => {
-            if (state.examActive) {
-              document.getElementById('overlay-camera-lost').classList.remove('hidden');
-            }
-          };
-        }
-      }
-
-      function renderTimerDisplay() {
-        const mins = Math.floor(Math.max(0, state.remainingSeconds) / 60);
-        const secs = Math.max(0, state.remainingSeconds) % 60;
-        const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-        const display = document.getElementById('exam-timer-display');
-        display.textContent = formatted;
-        if (state.remainingSeconds <= 60) {
-          display.classList.add('text-red-400', 'animate-pulse');
-        }
-      }
-
-      function updateStrikeCounterUI() {
-        const display = document.getElementById('exam-strikes-display');
-        display.textContent = `${state.strikes} / ${state.quizConfig.maxStrikes}`;
-        if (state.strikes === 0) {
-          display.className = 'font-mono text-xs sm:text-sm font-bold text-emerald-400';
-        } else if (state.strikes < state.quizConfig.maxStrikes) {
-          display.className = 'font-mono text-xs sm:text-sm font-bold text-amber-400';
-        } else {
-          display.className = 'font-mono text-xs sm:text-sm font-bold text-red-400';
-        }
-      }
-
-      // -------------------------------------------------------------------
-      // SMART TAB-SWITCH & WINDOW BLUR DETECTION (ZERO IFRAME FALSE POSITIVES)
-      // -------------------------------------------------------------------
-
-      function triggerProctoringViolation(reason) {
-        if (!state.examActive) return;
-
-        // Prevent duplicate triggers within 1.2 seconds (e.g., visibilitychange + blur firing together)
-        const now = Date.now();
-        if (now - state.lastViolationTime < 1200) return;
-        state.lastViolationTime = now;
-
-        state.strikes += 1;
-        updateStrikeCounterUI();
-
-        if (state.strikes >= state.quizConfig.maxStrikes) {
-          // 3rd Strike (or configured max): Auto-Terminate immediately
-          playAlertBeep(true);
-          finalizeExam('TERMINATED - TAB VIOLATION');
-        } else {
-          // Warning 1 or 2
-          playAlertBeep(false);
-          const badge = document.getElementById('modal-strike-badge');
-          const desc = document.getElementById('modal-strike-desc');
-          const remaining = state.quizConfig.maxStrikes - state.strikes;
-
-          badge.textContent = `Warning ${state.strikes} of ${state.quizConfig.maxStrikes}`;
-          desc.innerHTML = `You switched away from the exam window (<strong>${escapeHtml(reason)}</strong>). You have <strong>${remaining}</strong> warning(s) remaining before your quiz is automatically terminated.`;
-          document.getElementById('overlay-strike-warning').classList.remove('hidden');
-        }
-      }
-
-      // 1. Visibility Change (Reliable tab switch / minimize detection)
-      document.addEventListener('visibilitychange', () => {
-        if (!state.examActive) return;
-        if (document.hidden) {
-          clearTimeout(state.blurDebounceTimer);
-          triggerProctoringViolation('Tab Hidden / Minimized');
-        }
-      });
-
-      // 2. Window Blur with 400ms debounce & IFRAME activeElement guard
-      window.addEventListener('blur', () => {
-        if (!state.examActive) return;
-
-        clearTimeout(state.blurDebounceTimer);
-        state.blurDebounceTimer = setTimeout(() => {
-          if (!state.examActive) return;
-
-          // CRITICAL GUARD: Clicking inside the embedded Google Form triggers window.blur
-          // while document.activeElement becomes the <iframe>. Never penalize Google Form interaction!
-          const activeEl = document.activeElement;
-          if (activeEl && activeEl.tagName === 'IFRAME') {
-            return;
-          }
-
-          // If document actually lost focus to another app/window (and isn't just iframe focus)
-          if (!document.hasFocus()) {
-            triggerProctoringViolation('Window Focus Lost / App Switched');
-          }
-        }, 400);
-      });
-
-      function initExamOverlayEvents() {
-        // Dismiss Strike Warning Modal
-        document.getElementById('dismiss-warning-btn').addEventListener('click', () => {
-          document.getElementById('overlay-strike-warning').classList.add('hidden');
-          window.focus();
-        });
-
-        // Reconnect Camera Modal
-        document.getElementById('reconnect-cam-btn').addEventListener('click', async () => {
-          try {
-            const stream = await navigator.mediaDevices.getUserMedia({
-              video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
-              audio: false
-            });
-            state.mediaStream = stream;
-            state.cameraVerified = true;
-            document.getElementById('exam-video').srcObject = stream;
-            attachCameraTrackListeners();
-            document.getElementById('overlay-camera-lost').classList.add('hidden');
-            showToast('Camera reconnected. You may continue your quiz.', 'success');
-          } catch (err) {
-            showToast('Still unable to access camera. Check browser permissions.', 'error');
-          }
-        });
-
-        // Finish & Submit Confirmation Flow
-        document.getElementById('finish-exam-btn').addEventListener('click', () => {
-          document.getElementById('overlay-confirm-finish').classList.remove('hidden');
-        });
-
-        document.getElementById('cancel-finish-btn').addEventListener('click', () => {
-          document.getElementById('overlay-confirm-finish').classList.add('hidden');
-        });
-
-        document.getElementById('confirm-finish-btn').addEventListener('click', () => {
-          document.getElementById('overlay-confirm-finish').classList.add('hidden');
-          finalizeExam('COMPLETED');
+          img.src = shot.dataUrl;
         });
       }
 
-      // -------------------------------------------------------------------
-      // VIEW 4: FINALIZE & PROCTORING RECEIPT
-      // -------------------------------------------------------------------
-
-      function finalizeExam(status) {
-        state.examActive = false;
-        clearInterval(state.countdownInterval);
-        clearInterval(state.cameraWatchdogInterval);
-        clearTimeout(state.blurDebounceTimer);
-
-        // Immediately unload and hide the Google Form iframe so no further answers can be entered
-        const iframe = document.getElementById('google-form-iframe');
-        iframe.src = 'about:blank';
-
-        // Stop webcam stream cleanly
-        stopCameraStream();
-
-        const completedAt = new Date().toLocaleString('en-PH', {
-          dateStyle: 'medium',
-          timeStyle: 'medium'
-        });
-
-        const receiptHash = generateHash(
-          `${state.quizConfig.quizId}|${state.student.email}|${status}|${state.strikes}|${completedAt}`
-        );
-
-        const receiptData = {
-          status,
-          quizTitle: state.quizConfig.title,
-          studentName: state.student.name,
-          email: state.student.email,
-          timestamp: completedAt,
-          strikes: state.strikes,
-          maxStrikes: state.quizConfig.maxStrikes,
-          cameraVerified: 'VERIFIED ACTIVE',
-          hash: receiptHash
-        };
-
-        // Lock quiz permanently in localStorage (unless instructor was just previewing)
-        if (!state.isPreviewMode) {
-          saveCompletedReceipt(receiptData);
-        }
-
-        renderReceiptScreen(receiptData);
+      function triggerPngSave(canvas, record) {
+        const link = document.createElement('a');
+        const safeEmail = record.email.split('@')[0] || 'student';
+        link.download = `PMMS-QuizGuard-Receipt-${safeEmail}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
       }
-
-      function renderReceiptScreen(data) {
-        const banner = document.getElementById('receipt-banner');
-        const badge = document.getElementById('receipt-status-badge');
-        const subtitle = document.getElementById('receipt-subtitle');
-
-        const isTerminated = data.status.includes('TERMINATED');
-        const isExpired = data.status.includes('EXPIRED');
-
-        if (isTerminated) {
-          banner.className = 'bg-red-700 text-white px-6 py-5 text-center space-y-1.5';
-          badge.textContent = 'TERMINATED — MAX TAB WARNINGS EXCEEDED';
-          subtitle.textContent = 'Your quiz session was automatically terminated due to repeated tab/window switching.';
-        } else if (isExpired) {
-          banner.className = 'bg-amber-600 text-white px-6 py-5 text-center space-y-1.5';
-          badge.textContent = 'ENDED — TIME LIMIT EXPIRED';
-          subtitle.textContent = 'The allotted examination timer reached zero and your session has been locked.';
-        } else {
-          banner.className = 'bg-emerald-600 text-white px-6 py-5 text-center space-y-1.5';
-          badge.textContent = 'COMPLETED — SESSION VERIFIED';
-          subtitle.textContent = 'Your proctored session has concluded and this quiz is now locked against re-entry.';
-        }
-
-        document.getElementById('receipt-quiz-title').textContent = data.quizTitle;
-        document.getElementById('rec-student-name').textContent = data.studentName;
-        document.getElementById('rec-student-email').textContent = data.email;
-        document.getElementById('rec-timestamp').textContent = data.timestamp;
-        document.getElementById('rec-strikes').textContent = `${data.strikes} / ${data.maxStrikes}`;
-        document.getElementById('rec-camera').textContent = data.cameraVerified;
-        document.getElementById('rec-hash').textContent = data.hash;
-
-        const copyReceiptBtn = document.getElementById('copy-receipt-btn');
-        copyReceiptBtn.onclick = () => {
-          const textSummary = [
-            '=== PMMS QUIZGUARD PROCTORING RECEIPT ===',
-            `Quiz: ${data.quizTitle}`,
-            `Status: ${data.status}`,
-            `Student: ${data.studentName}`,
-            `Email: ${data.email}`,
-            `Timestamp: ${data.timestamp}`,
-            `Tab Warnings: ${data.strikes} / ${data.maxStrikes}`,
-            `Camera: ${data.cameraVerified}`,
-            `Verification Code: ${data.hash}`
-          ].join('\n');
-          copyTextToClipboard(textSummary, 'Proctoring receipt copied to clipboard!');
-        };
-
-        showView('receipt');
-      }
-
-      // -------------------------------------------------------------------
-      // BOOTSTRAP / ROUTER INITIALIZATION
-      // -------------------------------------------------------------------
-
-      function bootApp() {
-        initInstructorSetup();
-        initGatekeeperEvents();
-        initExamOverlayEvents();
-
-        // Parse URL Query Parameters to check if opened via Student Shareable Link
-        const params = new URLSearchParams(window.location.search);
-        const formParam = params.get('form');
-
-        if (formParam) {
-          const normalizedForm = normalizeGoogleFormUrl(formParam);
-          if (normalizedForm) {
-            state.mode = 'student';
-            loadStudentConfig({
-              title: params.get('title') || 'PMMS Online Class Quiz',
-              formUrl: normalizedForm,
-              mins: parseInt(params.get('mins'), 10) || 0,
-              maxStrikes: parseInt(params.get('strikes'), 10) || 3
-            });
-            return;
-          }
-        }
-
-        // Default to Instructor Setup Portal
-        state.mode = 'instructor';
-        showView('instructor');
-      }
-
-      window.addEventListener('DOMContentLoaded', bootApp);
     })();
   </script>
 </body>
